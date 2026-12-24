@@ -18,7 +18,7 @@ main:focus { outline:none; }
 main { max-width:680px; margin:auto; padding:32px 24px 48px; display:grid; gap:16px; }
 body { padding-inline-start:290px; }
 .bar { display:none; }
-article, section, details { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+article, section { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
 header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
 header div { min-width:0; }
 h1 { font-size:25px; line-height:1.4; overflow-wrap:anywhere; }
@@ -27,20 +27,15 @@ section h2 { font-size:17px; margin-bottom:6px; }
 .badge { flex:none; padding:3px 11px; border-radius:99px; font-size:13px; font-weight:600; background:var(--okbg); color:var(--main); }
 .badge.warn { background:var(--warnbg); color:var(--warn); }
 .summary { font-size:19px; font-weight:600; margin:18px 0; overflow-wrap:anywhere; white-space:pre-line; }
-.items:not(:empty) { margin-bottom:18px; }
+.summary:has(+ .items:empty) { margin-bottom:0; }
 .items li, .log li { padding:11px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 .log li { display:flex; justify-content:space-between; gap:12px; font-size:15px; }
 .log li:first-child { border-top:0; }
 .items strong, .items span { display:block; }
 .items span { color:var(--soft); font-size:15px; }
-.go, button { display:flex; align-items:center; justify-content:center; width:100%; min-height:52px; border:0; border-radius:14px; background:var(--main); color:var(--on); font:inherit; font-weight:700; cursor:pointer; }
+button { display:flex; align-items:center; justify-content:center; width:100%; min-height:52px; border:0; border-radius:14px; background:var(--main); color:var(--on); font:inherit; font-weight:700; cursor:pointer; }
 .plain { background:none; color:var(--warn); margin-top:10px; }
 .hint { margin-top:10px; }
-summary { font-weight:700; cursor:pointer; }
-ol { padding-inline-start:22px; margin-top:14px; }
-ol li { margin-bottom:14px; }
-ol button, ol textarea { margin-top:8px; }
-#code { height:90px; font:13px/1.4 monospace; direction:ltr; }
 form { display:grid; gap:16px; margin-top:18px; }
 label { display:grid; gap:6px; font-weight:600; }
 input, textarea { width:100%; padding:12px; border:1px solid var(--soft); border-radius:12px; background:var(--bg); color:var(--ink); font:inherit; font-weight:400; resize:vertical; }

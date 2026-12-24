@@ -1,70 +1,6 @@
 "use strict";
-// Runs inside Madrasati, from the saved bookmark, in the student's own signed-in browser.
-// Read-only: it loads the two list pages and never opens, starts or submits anything.
-async function checkMadrasati(site) {
-  const HOME = "https://schools.madrasati.sa/";
-  if (location.origin + "/" !== HOME) { location.href = HOME; return; }
-  const clean = e => (e ? e.textContent : "").replace(/\s+/g, " ").trim();
-  const link = (doc, path) => {
-    const a = [...doc.querySelectorAll("a[href]")].find(x => new URL(x.getAttribute("href"), HOME).pathname === path);
-    return a && new URL(a.getAttribute("href"), HOME);
-  };
-  const load = async url => {
-    const r = await fetch(url, { credentials: "same-origin" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return new DOMParser().parseFromString(await r.text(), "text/html");
-  };
-  const read = async (kind, url) => {
-    url.searchParams.set("searchByStatus", "Current");
-    const items = [], queue = [url.href], done = new Set(), seen = new Set();
-    while (queue.length && done.size < 10) {
-      const at = queue.shift();
-      if (done.has(at)) continue;
-      done.add(at);
-      const doc = await load(at);
-      const cards = [...doc.querySelectorAll(".dga-defualt-card")].filter(c => c.querySelector("h4"));
-      if (!cards.length && !doc.querySelector(".no-lessons-card")) throw new Error("layout");
-      for (const c of cards) {
-        const path = clean(c.querySelector("p")), parts = path.split(" - ").map(x => x.trim());
-        const i = parts.indexOf("مقررات العام الدراسي");
-        const id = c.querySelector("button[id]")?.id, info = id && doc.getElementById("InfoDiv" + id);
-        const same = id || clean(c.querySelector("h4")) + "|" + path;
-        if (seen.has(same)) continue;
-        seen.add(same);
-        const row = info && [...info.querySelectorAll(".row")].find(r => clean(r.querySelector("h6")).includes("نهاية"));
-        items.push({ kind, title: clean(c.querySelector("h4")), subject: (i >= 0 && parts[i + 1]) || path,
-                     end: row ? clean(row.querySelector(".text-break")) : "", left: clean(c.querySelector(".badge-timeago")) });
-      }
-      for (const a of doc.querySelectorAll(".pagination a[href]")) {
-        const u = new URL(a.getAttribute("href"), at);
-        if (u.origin === url.origin && u.pathname === url.pathname && u.search) queue.push(u.href);
-      }
-    }
-    return items;
-  };
-  const box = document.createElement("div");
-  box.textContent = "جاري الفحص…";
-  box.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#0b6b4a;color:#fff;font:700 24px system-ui";
-  const assignments = link(document, "/Student/Home/Assignments"), types = link(document, "/Student/Home/ExamType");
-  if (!assignments || !types) { alert("سجل دخولك في مدرستي أول، وبعدها اضغط «فحص» مرة ثانية."); return; }
-  document.body.append(box);
-  try {
-    const exams = link(await load(types.href), "/Student/Home/Exams");
-    if (!exams) throw new Error("layout");
-    const items = (await Promise.all([read("واجب", assignments), read("اختبار", exams)])).flat();
-    const bytes = new TextEncoder().encode(JSON.stringify({ agent: "madrasati", at: Date.now(), items }));
-    let text = "";
-    for (const b of bytes) text += String.fromCharCode(b);
-    location.href = site + "#r=" + encodeURIComponent(btoa(text));
-  } catch (e) {
-    box.remove();
-    alert("فشل الفحص، فلا تعتمد على أنه ما عندك شيء. حدّث الصفحة وجرب مرة ثانية. (" + e.message + ")");
-  }
-}
-
 const AGENTS = [
-  { id: "madrasati", name: "مدرستي", about: "الواجبات واختباراتي", open: "https://schools.madrasati.sa/",
-    hint: "بيفتح مدرستي. لما يظهر اسمك اضغط شريط العنوان، ثم «فحص» من المفضلة.",
+  { id: "madrasati", name: "مدرستي", about: "الواجبات واختباراتي",
     auto: "كل يوم الساعة 4 العصر من اللابتوب. إذا كان مطفيًا، يفحص بعد ما تشغله. إذا نزل شيء جديد يوصلك على تيليجرام، ومنه تفتح النتيجة هنا." },
 ];
 const $ = (s, e = document) => e.querySelector(s);
@@ -105,12 +41,12 @@ function when(ms) {
   return date + "، " + d.toLocaleTimeString("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
 }
 function badge(e, r) {
-  e.textContent = !r ? "ما فحص بعد" : r.items.length ? "عندك " + r.items.length : "تمام";
+  e.textContent = !r ? "ما فيه نتيجة" : r.items.length ? "عندك " + r.items.length : "تمام";
   e.classList.toggle("warn", !r || r.items.length > 0);
 }
-async function copy(button, text, box) {
+async function copy(button, text) {
   try { await navigator.clipboard.writeText(text); button.textContent = "انتسخ ✓"; }
-  catch { if (box) { box.hidden = false; box.value = text; box.select(); } button.textContent = "ما انتسخ، انسخه يدويًا"; }
+  catch { button.textContent = "ما انتسخ، انسخ النص يدويًا"; }
 }
 
 function agentPage(a) {
@@ -118,15 +54,13 @@ function agentPage(a) {
   $("h1", e).textContent = a.name;
   $(".about", e).textContent = a.about + (r ? " · آخر فحص: " + when(r.at) : "");
   badge($(".badge", e), r);
-  $(".summary", e).textContent = !r ? "سوِّ التجهيز تحت، ثم ابدأ أول فحص." : r.items.length ? "عندك واجبات أو اختبارات حالية:" : "ما عندك واجبات ولا اختبارات حالية.";
+  $(".summary", e).textContent = !r ? "ما وصلت نتيجة هنا للحين. اضغط «افتح في وكلائي» في رسالة تيليجرام وتطلع لك." : r.items.length ? "عندك واجبات أو اختبارات حالية:" : "ما عندك واجبات ولا اختبارات حالية.";
   for (const i of r?.items || []) {
     const li = document.createElement("li");
     li.append(make("strong", i.title), make("span", i.kind + " · " + i.subject));
     if (i.end || i.left) li.append(make("span", i.end ? "ينتهي: " + i.end : i.left));
     $(".items", e).append(li);
   }
-  $(".go", e).href = a.open;
-  $(".hint", e).textContent = a.hint;
   $(".auto", e).textContent = a.auto;
   for (const x of all) {
     const li = document.createElement("li");
@@ -134,9 +68,6 @@ function agentPage(a) {
     $(".log", e).append(li);
   }
   if (!r) $(".log", e).append(make("li", "ما فيه فحوصات للحين."));
-  $("#setup", e).open = !r;
-  const b = $("#copy", e), box = $("#code", e);
-  b.onclick = () => copy(b, bookmark, box);
   return e;
 }
 function draftPage(d) {
@@ -185,7 +116,6 @@ function render() {
   $("#where").textContent = isNew ? "وكيل جديد" : (draft || agent).name;
   $("#page").replaceChildren(isNew ? newPage() : draft ? draftPage(draft) : agentPage(agent));
 }
-const bookmark = "javascript:" + encodeURIComponent("(" + checkMadrasati + ")(" + JSON.stringify(here) + ")");
 $("#menu").onclick = () => { menu(!document.body.classList.contains("open")); if (document.body.classList.contains("open")) $("#side a").focus(); };
 $("#shade").onclick = () => menu(false);
 $("#side").onclick = e => { if (e.target.closest("a")) menu(false); };
