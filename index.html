@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101714" media="(prefers-color-scheme: dark)">
+<title>وكلائي</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>وكلائي</h1>
+  <div id="agents"></div>
+  <details id="setup">
+    <summary>التجهيز (مرة وحدة)</summary>
+    <ol>
+      <li>انسخ كود الفحص: <button type="button" id="copy">نسخ الكود</button><textarea id="code" readonly hidden aria-label="كود الفحص"></textarea></li>
+      <li>احفظ هذي الصفحة في الإشارات المرجعية (Bookmarks) وسمّها <b>فحص</b>.</li>
+      <li>عدّل الإشارة: امسح الرابط اللي فيها، والصق الكود مكانه، واحفظ.</li>
+    </ol>
+    <p><b>وين الإشارات؟</b></p>
+    <p>آيفون (Safari): زر المشاركة، ثم «إضافة إشارة مرجعية». وللتعديل: افتح الإشارات، ثم «تعديل»، ثم اختر «فحص».</p>
+    <p>أندرويد (Chrome): النقاط الثلاث، ثم النجمة، ثم «تعديل».</p>
+  </details>
+  <p class="foot">النتائج تنحفظ في متصفحك فقط وما تنرسل لأي مكان.</p>
+</main>
+<template id="agent">
+  <article>
+    <header><div><h2></h2><p class="about"></p></div><span class="badge"></span></header>
+    <p class="summary"></p>
+    <ul class="items"></ul>
+    <a class="go"></a>
+    <p class="hint"></p>
+    <p class="last"></p>
+  </article>
+</template>
+<script src="app.js"></script>
+</body>
+</html>
