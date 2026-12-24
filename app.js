@@ -64,21 +64,39 @@ async function checkMadrasati(site) {
 
 const AGENTS = [
   { id: "madrasati", name: "مدرستي", about: "الواجبات واختباراتي", open: "https://schools.madrasati.sa/",
-    hint: "بيفتح مدرستي. بعدها افتح الإشارات واضغط «فحص»، وترجع هنا بالنتيجة." },
+    hint: "بيفتح مدرستي. لما يظهر اسمك اضغط شريط العنوان، ثم «فحص» من المفضلة.",
+    auto: "كل يوم الساعة 4 العصر من اللابتوب. إذا كان مطفيًا، يفحص بعد ما تشغله. إذا نزل شيء جديد يوصلك على تيليجرام، ومنه تفتح النتيجة هنا." },
 ];
 const $ = (s, e = document) => e.querySelector(s);
 const here = location.origin + location.pathname;
-const stored = id => { try { return JSON.parse(localStorage.getItem("agent:" + id)); } catch { return null; } };
+const get = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { memory[k] = v; } };
+const memory = {};
+const make = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+const validItem = i => i && ["kind", "title", "subject", "end", "left"].every(k => typeof i[k] === "string");
+
+// Newest first. "agent:<id>" is the single result kept by the first version of this site.
+function runs(id) {
+  const saved = memory["runs:" + id] || get("runs:" + id, null);
+  if (Array.isArray(saved)) return saved;
+  const old = get("agent:" + id, null);
+  return old && Array.isArray(old.items) ? [old] : [];
+}
+const drafts = () => { const d = memory.drafts || get("drafts", []); return Array.isArray(d) ? d : []; };
 
 function receive() {
   const packed = new URLSearchParams(location.hash.slice(1)).get("r");
   if (!packed) return;
-  history.replaceState(null, "", here);
+  let target = "#a=" + AGENTS[0].id;
   try {
     const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(packed), c => c.charCodeAt(0))));
-    if (AGENTS.some(a => a.id === d.agent) && Number.isFinite(d.at) && Array.isArray(d.items))
-      localStorage.setItem("agent:" + d.agent, JSON.stringify({ at: d.at, items: d.items }));
+    if (AGENTS.some(a => a.id === d.agent) && Number.isFinite(d.at) && Array.isArray(d.items) && d.items.every(validItem)) {
+      const run = { at: d.at, auto: d.auto === true, items: d.items };
+      put("runs:" + d.agent, [run, ...runs(d.agent).filter(r => r.at !== d.at)].sort((a, b) => b.at - a.at).slice(0, 30));
+      target = "#a=" + d.agent;
+    }
   } catch { /* not a result */ }
+  history.replaceState(null, "", here + target);
 }
 function when(ms) {
   const d = new Date(ms), start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
@@ -86,35 +104,92 @@ function when(ms) {
   const date = gap === 0 ? "اليوم" : gap === 1 ? "أمس" : d.toLocaleDateString("ar-u-ca-gregory-nu-latn", { day: "numeric", month: "long" });
   return date + "، " + d.toLocaleTimeString("ar-u-nu-latn", { hour: "numeric", minute: "2-digit" });
 }
+function badge(e, r) {
+  e.textContent = !r ? "ما فحص بعد" : r.items.length ? "عندك " + r.items.length : "تمام";
+  e.classList.toggle("warn", !r || r.items.length > 0);
+}
+async function copy(button, text, box) {
+  try { await navigator.clipboard.writeText(text); button.textContent = "انتسخ ✓"; }
+  catch { if (box) { box.hidden = false; box.value = text; box.select(); } button.textContent = "ما انتسخ، انسخه يدويًا"; }
+}
+
+function agentPage(a) {
+  const e = $("#t-agent").content.cloneNode(true), all = runs(a.id), r = all[0];
+  $("h1", e).textContent = a.name;
+  $(".about", e).textContent = a.about + (r ? " · آخر فحص: " + when(r.at) : "");
+  badge($(".badge", e), r);
+  $(".summary", e).textContent = !r ? "سوِّ التجهيز تحت، ثم ابدأ أول فحص." : r.items.length ? "عندك واجبات أو اختبارات حالية:" : "ما عندك واجبات ولا اختبارات حالية.";
+  for (const i of r?.items || []) {
+    const li = document.createElement("li");
+    li.append(make("strong", i.title), make("span", i.kind + " · " + i.subject));
+    if (i.end || i.left) li.append(make("span", i.end ? "ينتهي: " + i.end : i.left));
+    $(".items", e).append(li);
+  }
+  $(".go", e).href = a.open;
+  $(".hint", e).textContent = a.hint;
+  $(".auto", e).textContent = a.auto;
+  for (const x of all) {
+    const li = document.createElement("li");
+    li.append(make("span", when(x.at) + (x.auto ? " · تلقائي" : "")), make("span", x.items.length ? "عندك " + x.items.length : "ما فيه شيء"));
+    $(".log", e).append(li);
+  }
+  if (!r) $(".log", e).append(make("li", "ما فيه فحوصات للحين."));
+  $("#setup", e).open = !r;
+  const b = $("#copy", e), box = $("#code", e);
+  b.onclick = () => copy(b, bookmark, box);
+  return e;
+}
+function draftPage(d) {
+  const e = $("#t-draft").content.cloneNode(true);
+  $("h1", e).textContent = d.name;
+  $(".summary", e).textContent = d.task + (d.time ? "\nالوقت: " + d.time : "");
+  const b = $(".copyreq", e);
+  b.onclick = () => copy(b, `أبي وكيل جديد في موقع وكلائي\nالاسم: ${d.name}\nالمهمة: ${d.task}\nالوقت: ${d.time || "غير محدد"}`);
+  $(".remove", e).onclick = () => {
+    if (!confirm("تحذف طلب «" + d.name + "»؟")) return;
+    save("drafts", drafts().filter(x => x.id !== d.id)); location.hash = "a=" + AGENTS[0].id;
+  };
+  return e;
+}
+function save(k, v) { memory[k] = v; put(k, v); }
+function newPage() {
+  const e = $("#t-new").content.cloneNode(true);
+  $("form", e).onsubmit = ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target), text = k => f.get(k).trim();
+    if (!text("name") || !text("task")) return;
+    const d = { id: "d" + Date.now(), name: text("name"), task: text("task"), time: text("time") };
+    save("drafts", [...drafts(), d]); location.hash = "a=" + d.id;
+  };
+  return e;
+}
+function menu(open) {
+  document.body.classList.toggle("open", open);
+  $("#shade").hidden = !open;
+  $("#menu").setAttribute("aria-expanded", open);
+}
 function render() {
-  $("#agents").replaceChildren(...AGENTS.map(a => {
-    const e = $("#agent").content.cloneNode(true), r = stored(a.id), n = r?.items.length;
-    $("h2", e).textContent = a.name;
-    $(".about", e).textContent = a.about;
-    $(".badge", e).textContent = !r ? "ما فحص بعد" : n ? "عندك " + n : "تمام";
-    $(".badge", e).classList.toggle("warn", !r || n > 0);
-    $(".summary", e).textContent = !r ? "سوِّ التجهيز تحت، ثم ابدأ أول فحص." : n ? "عندك واجبات أو اختبارات حالية:" : "ما عندك واجبات ولا اختبارات حالية.";
-    for (const i of r?.items || []) {
-      const li = document.createElement("li"), t = document.createElement("strong");
-      t.textContent = i.title; li.append(t);
-      for (const line of [i.kind + " · " + i.subject, i.end ? "ينتهي: " + i.end : i.left]) {
-        if (!line) continue;
-        const s = document.createElement("span"); s.textContent = line; li.append(s);
-      }
-      $("ul", e).append(li);
-    }
-    $(".go", e).textContent = "افحص الآن"; $(".go", e).href = a.open;
-    $(".hint", e).textContent = a.hint;
-    $(".last", e).textContent = "آخر فحص: " + (r ? when(r.at) : "—");
-    return e;
+  const q = new URLSearchParams(location.hash.slice(1)), isNew = q.has("new"), id = q.get("a");
+  const draft = drafts().find(d => d.id === id), agent = AGENTS.find(a => a.id === id) || AGENTS[0];
+  const current = isNew ? null : (draft || agent).id;
+  $("#list").replaceChildren(...[...AGENTS, ...drafts()].map(x => {
+    const li = document.createElement("li"), a = document.createElement("a"), tag = make("span", "");
+    a.href = "#a=" + x.id;
+    if (x.id === current) a.setAttribute("aria-current", "page");
+    tag.className = "badge";
+    if (AGENTS.includes(x)) badge(tag, runs(x.id)[0]); else { tag.textContent = "طلب"; tag.classList.add("warn"); }
+    a.append(make("span", x.name), tag); li.append(a);
+    return li;
   }));
+  $(".new").toggleAttribute("aria-current", isNew);
+  $("#where").textContent = isNew ? "وكيل جديد" : (draft || agent).name;
+  $("#page").replaceChildren(isNew ? newPage() : draft ? draftPage(draft) : agentPage(agent));
 }
 const bookmark = "javascript:" + encodeURIComponent("(" + checkMadrasati + ")(" + JSON.stringify(here) + ")");
-$("#copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(bookmark); $("#copy").textContent = "انتسخ ✓"; }
-  catch { const c = $("#code"); c.hidden = false; c.value = bookmark; c.focus(); c.select(); $("#copy").textContent = "حدد الكل وانسخ من تحت"; }
-};
+$("#menu").onclick = () => { menu(!document.body.classList.contains("open")); if (document.body.classList.contains("open")) $("#side a").focus(); };
+$("#shade").onclick = () => menu(false);
+$("#side").onclick = e => { if (e.target.closest("a")) menu(false); };
+addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("open")) { menu(false); $("#menu").focus(); } });
+addEventListener("hashchange", () => { receive(); render(); scrollTo(0, 0); $("#page").focus({ preventScroll: true }); });
 receive();
 render();
-$("#setup").open = !AGENTS.some(a => stored(a.id));
-addEventListener("hashchange", () => { receive(); render(); });

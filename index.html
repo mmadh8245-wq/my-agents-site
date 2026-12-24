@@ -10,35 +10,60 @@
 <meta name="theme-color" content="#101714" media="(prefers-color-scheme: dark)">
 <title>وكلائي</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<main>
-  <h1>وكلائي</h1>
-  <div id="agents"></div>
-  <details id="setup">
-    <summary>التجهيز (مرة وحدة)</summary>
-    <ol>
-      <li>انسخ كود الفحص: <button type="button" id="copy">نسخ الكود</button><textarea id="code" readonly hidden aria-label="كود الفحص"></textarea></li>
-      <li>احفظ هذي الصفحة في الإشارات المرجعية (Bookmarks) وسمّها <b>فحص</b>.</li>
-      <li>عدّل الإشارة: امسح الرابط اللي فيها، والصق الكود مكانه، واحفظ.</li>
-    </ol>
-    <p><b>وين الإشارات؟</b></p>
-    <p>آيفون (Safari): زر المشاركة، ثم «إضافة إشارة مرجعية». وللتعديل: افتح الإشارات، ثم «تعديل»، ثم اختر «فحص».</p>
-    <p>أندرويد (Chrome): النقاط الثلاث، ثم النجمة، ثم «تعديل».</p>
-  </details>
-  <p class="foot">النتائج تنحفظ في متصفحك فقط وما تنرسل لأي مكان.</p>
-</main>
-<template id="agent">
+<div class="bar"><button type="button" id="menu" class="icon" aria-label="القائمة" aria-expanded="false" aria-controls="side"><i></i><i></i><i></i></button><span id="where"></span></div>
+<div id="shade" hidden></div>
+<nav id="side" aria-label="الوكلاء">
+  <p class="brand">وكلائي</p>
+  <a class="new" href="#new">+ وكيل جديد</a>
+  <h2>الوكلاء</h2>
+  <ul id="list"></ul>
+  <p class="foot">النتائج تنحفظ في هذا المتصفح فقط.</p>
+</nav>
+<main id="page" tabindex="-1"></main>
+
+<template id="t-agent">
   <article>
-    <header><div><h2></h2><p class="about"></p></div><span class="badge"></span></header>
+    <header><div><h1></h1><p class="soft about"></p></div><span class="badge"></span></header>
     <p class="summary"></p>
     <ul class="items"></ul>
-    <a class="go"></a>
-    <p class="hint"></p>
-    <p class="last"></p>
+    <a class="go">افحص الآن</a>
+    <p class="soft hint"></p>
+  </article>
+  <section><h2>الفحص التلقائي</h2><p class="auto"></p></section>
+  <section><h2>سجل الفحص</h2><ul class="log"></ul></section>
+  <details id="setup">
+    <summary>تجهيز زر «فحص» (مرة وحدة لكل جهاز)</summary>
+    <ol>
+      <li>انسخ كود الفحص: <button type="button" id="copy">نسخ الكود</button><textarea id="code" readonly hidden aria-label="كود الفحص"></textarea></li>
+      <li>احفظ هذي الصفحة في الإشارات المرجعية، في المفضلة، وسمّها <b>فحص</b>.</li>
+      <li>عدّل الإشارة: امسح الرابط اللي فيها، والصق الكود مكانه، واحفظ.</li>
+    </ol>
+  </details>
+</template>
+<template id="t-draft">
+  <article>
+    <header><div><h1></h1><p class="soft">طلب محفوظ، والوكيل ما انبنى للحين</p></div><span class="badge warn">بانتظار التجهيز</span></header>
+    <p class="summary"></p>
+    <button type="button" class="copyreq">نسخ الطلب</button>
+    <p class="soft hint">الصق الطلب في محادثتك مع Claude عشان يجهز الوكيل ويضيفه هنا.</p>
+    <button type="button" class="plain remove">حذف الطلب</button>
   </article>
 </template>
-<script src="app.js"></script>
+<template id="t-new">
+  <article>
+    <h1>وكيل جديد</h1>
+    <p class="soft">اكتب وش تبيه يسوي، ونحفظ لك الطلب في القائمة.</p>
+    <form>
+      <label>اسم الوكيل<input name="name" required maxlength="40" autocomplete="off" placeholder="مثال: وكيل الأسعار"></label>
+      <label>وش مهمته؟<textarea name="task" required maxlength="600" rows="4" placeholder="مثال: يراقب سعر منتج وينبهني إذا نزل"></textarea></label>
+      <label>متى يشتغل؟<input name="time" maxlength="60" autocomplete="off" placeholder="مثال: كل يوم 8 الصباح"></label>
+      <button>حفظ الطلب</button>
+    </form>
+  </article>
+</template>
+<script src="app.js?v=2"></script>
 </body>
 </html>
