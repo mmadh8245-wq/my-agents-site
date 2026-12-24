@@ -6,18 +6,18 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101714" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1f1e" media="(prefers-color-scheme: dark)">
 <title>وكلائي</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-<div class="bar"><button type="button" id="menu" class="icon" aria-label="القائمة" aria-expanded="false" aria-controls="side"><i></i><i></i><i></i></button><span id="where"></span></div>
+<div class="bar"><button type="button" id="menu" aria-label="القائمة" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="where"></span></div>
 <div id="shade" hidden></div>
 <nav id="side" aria-label="الوكلاء">
   <p class="brand">وكلائي</p>
-  <a class="new" href="#new">+ وكيل جديد</a>
+  <a class="new" href="#new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="name">وكيل جديد</span></a>
   <h2>الوكلاء</h2>
   <ul id="list"></ul>
   <p class="foot">النتائج تنحفظ في هذا المتصفح فقط.</p>
@@ -25,35 +25,34 @@
 <main id="page" tabindex="-1"></main>
 
 <template id="t-agent">
-  <article>
-    <header><div><h1></h1><p class="soft about"></p></div><span class="badge"></span></header>
-    <p class="summary"></p>
-    <ul class="items"></ul>
-  </article>
-  <section><h2>الفحص التلقائي</h2><p class="auto"></p></section>
-  <section><h2>سجل الفحص</h2><ul class="log"></ul></section>
+  <h1></h1>
+  <p class="soft meta"></p>
+  <p class="summary"></p>
+  <div class="groups"></div>
+  <h2>الفحص التلقائي</h2>
+  <p class="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span></span></p>
+  <details><summary>كيف يشتغل؟</summary><p class="how"></p></details>
+  <h2>سجل الفحص</h2>
+  <ul class="log"></ul>
+  <details class="older"><summary></summary><ul class="log"></ul></details>
 </template>
 <template id="t-draft">
-  <article>
-    <header><div><h1></h1><p class="soft">طلب محفوظ، والوكيل ما انبنى للحين</p></div><span class="badge warn">بانتظار التجهيز</span></header>
-    <p class="summary"></p>
-    <button type="button" class="copyreq">نسخ الطلب</button>
-    <p class="soft hint">الصق الطلب في محادثتك مع Claude عشان يجهز الوكيل ويضيفه هنا.</p>
-    <button type="button" class="plain remove">حذف الطلب</button>
-  </article>
+  <h1></h1>
+  <p class="soft meta">طلب محفوظ، والوكيل ما انبنى للحين</p>
+  <p class="summary"></p>
+  <div class="actions"><button type="button" class="copyreq">نسخ الطلب</button><button type="button" class="plain remove">حذف الطلب</button></div>
+  <p class="soft">الصق الطلب في محادثتك مع Claude عشان يجهز الوكيل ويضيفه هنا.</p>
 </template>
 <template id="t-new">
-  <article>
-    <h1>وكيل جديد</h1>
-    <p class="soft">اكتب وش تبيه يسوي، ونحفظ لك الطلب في القائمة.</p>
-    <form>
-      <label>اسم الوكيل<input name="name" required maxlength="40" autocomplete="off" placeholder="مثال: وكيل الأسعار"></label>
-      <label>وش مهمته؟<textarea name="task" required maxlength="600" rows="4" placeholder="مثال: يراقب سعر منتج وينبهني إذا نزل"></textarea></label>
-      <label>متى يشتغل؟<input name="time" maxlength="60" autocomplete="off" placeholder="مثال: كل يوم 8 الصباح"></label>
-      <button>حفظ الطلب</button>
-    </form>
-  </article>
+  <h1>وكيل جديد</h1>
+  <p class="soft meta">اكتب وش تبيه يسوي، ونحفظ لك الطلب في القائمة.</p>
+  <form>
+    <label>اسم الوكيل<input name="name" required maxlength="40" autocomplete="off" placeholder="مثال: وكيل الأسعار"></label>
+    <label>وش مهمته؟<textarea name="task" required maxlength="600" rows="4" placeholder="مثال: يراقب سعر منتج وينبهني إذا نزل"></textarea></label>
+    <label>متى يشتغل؟<input name="time" maxlength="60" autocomplete="off" placeholder="مثال: كل يوم 8 الصباح"></label>
+    <button>حفظ الطلب</button>
+  </form>
 </template>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
